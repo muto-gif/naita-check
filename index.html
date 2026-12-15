@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="泣いたとき">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -176,6 +177,7 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
     <div class="bar-top"><button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>もどる</button><h1>記録の一覧</h1><span class="spacer"></span></div>
     <div class="sum" id="sum"></div>
     <div id="hist"></div>
+    <button id="older" style="width:100%" hidden>もっと前の記録を見る</button>
   </section>
 
   <section id="v-prefs" class="prefs" hidden>
@@ -189,11 +191,12 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
     </div>
     <h2>授乳の通知</h2>
     <div class="card">
-      <div class="line2"><span>通知</span><div class="seg" id="nOn" style="width:60%"></div></div>
+      <div class="line2"><span>スマホに通知</span><div class="seg" id="pOn" style="width:60%"></div></div>
+      <div class="line2"><span>画面の音</span><div class="seg" id="nOn" style="width:60%"></div></div>
       <div class="line2"><span>何分前に</span><div class="num"><button data-cf="before" data-d="-5" aria-label="減らす">−</button><output id="oBefore"></output><button data-cf="before" data-d="5" aria-label="増やす">＋</button></div></div>
       <div class="stack" style="margin-top:8px"><button id="nTest">音を試す</button><a id="calLink" class="lbtn" target="_blank" rel="noopener">次の授乳をカレンダーに入れる</a></div>
     </div>
-    <p>このページを開いている間だけ音と画面で知らせる。閉じている間も知らせたいときはカレンダーに入れる。</p>
+    <p id="pMsg">「スマホに通知」をオンにすると、アプリを閉じていても目安の時間に通知が届く。スマホごとに設定する。「画面の音」はアプリを開いている間だけ鳴る。</p>
     <h2>キャラの画像</h2>
     <div class="card"><div class="imgs" id="imgSet"></div></div>
     <p>画像をタップすると好きな画像に変えられる。家族の端末にも同じ画像が出る。</p>
@@ -463,7 +466,8 @@ let ac=null,al={},beepN=0,beepT=null;
 try{al=JSON.parse(localStorage.getItem(LA)||'{}')}catch(e){}
 const saveAl=()=>{try{localStorage.setItem(LA,JSON.stringify(al))}catch(e){}};
 const savePrefs=()=>{try{localStorage.setItem(LP,JSON.stringify(cfg))}catch(e){}
-  if(db)db.doc('config/main').set({milkH:cfg.milkH,breastH:cfg.breastH}).catch(()=>{})};
+  if(db)db.doc('config/main').set({milkH:cfg.milkH,breastH:cfg.breastH}).catch(()=>{});
+  if(db&&pushId)db.doc('push/'+pushId).update({before:cfg.before}).catch(()=>{})};
 const z=t=>new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
 function calUrl(t){return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('授乳の目安')+'&dates='+z(t)+'/'+z(t+15*60000)}
 function unlock(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}}
@@ -496,6 +500,46 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()})
 drawNotify();
 document.addEventListener('click',()=>{if(cfg.notify&&!(ac&&ac.state==='running'))unlock()},true);
 
+/* push: the sender runs outside the page and reads push/<id> */
+const VAPID='BDW7-scHVRp_mxEz3NpawcepSOJFHcRYw4w1KnFXdcYYlQeBo2MWx-V_eLlHZIL5bqlCbo7HWi5OYAOsAo24z-o',LPU='babylog.push';
+let pushId='',pushBusy=false;try{pushId=localStorage.getItem(LPU)||''}catch(e){}
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const setPushId=v=>{pushId=v;try{v?localStorage.setItem(LPU,v):localStorage.removeItem(LPU)}catch(e){}drawPush()};
+function drawPush(){$('pOn').innerHTML=[[1,'オン'],[0,'オフ']].map(([v,n])=>`<button data-p="${v}" class="${!!v===!!pushId?'on':''}">${n}</button>`).join('')}
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const limitT=(p,ms)=>Promise.race([p,new Promise((_,ng)=>setTimeout(()=>ng(new Error('timeout')),ms))]);
+async function savePush(sub,test){
+  const id=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sub.endpoint)))].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
+  const o={ep:sub.endpoint,p256dh:b64u(sub.getKey('p256dh')),auth:b64u(sub.getKey('auth')),by:me||'',before:cfg.before};if(test)o.test=Date.now();
+  await limitT(db.doc('push/'+id).set(o,{merge:true}),15000);
+  if(pushId&&pushId!==id)db.doc('push/'+pushId).delete().catch(()=>{});
+  setPushId(id);
+}
+async function pushOn(){
+  if(!pushOk()){toast(/iPhone|iPad/.test(navigator.userAgent)?'ホーム画面のアイコンから開くと設定できる':'この端末では通知を使えない');return}
+  if(!db){toast('家族のURLで開くと設定できる');return}
+  if(await Notification.requestPermission()!=='granted'){toast('スマホの設定で通知を許可すると使える');return}
+  await navigator.serviceWorker.register('sw.js');
+  const reg=await limitT(navigator.serviceWorker.ready,15000);
+  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(VAPID.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
+  await savePush(sub,true);toast('オンにした。1分ほどで確認の通知が届く');
+}
+async function pushOff(){
+  const id=pushId;
+  const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();
+  if(sub)await sub.unsubscribe();
+  setPushId('');if(db)db.doc('push/'+id).delete().catch(()=>{});toast('通知をオフにした');
+}
+$('pOn').addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b||pushBusy)return;const on=b.dataset.p==='1';if(!on&&!pushId)return;
+  pushBusy=true;try{await(on?pushOn():pushOff())}catch(x){toast('設定できなかった。電波を確かめてもう一度')}pushBusy=false});
+async function syncPush(){ // the phone may drop or renew the subscription on its own
+  if(!pushId||!pushOk()||!db)return;
+  try{const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();
+    if(sub&&Notification.permission==='granted')await savePush(sub,false);
+    else{db.doc('push/'+pushId).delete().catch(()=>{});setPushId('');toast('スマホの通知が切れている。設定でオンにし直す')}}catch(e){}
+}
+drawPush();
+
 /* who */
 function drawMe(){$('whoAsk').classList.toggle('on',!WHO[me]);$('whoM').innerHTML=mas('happy',140);$('meSeg').innerHTML=Object.entries(WHO).map(([k,n])=>`<button data-me="${k}" class="${me===k?'on':''}">${n}</button>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;me=b.dataset.me;try{localStorage.setItem(LM,me)}catch(x){}drawMe();toast('この端末は「'+WHO[me]+'」で記録する')});
@@ -518,10 +562,13 @@ $('imgSet').addEventListener('click',e=>{const b=e.target.closest('[data-imgdel]
 
 /* export */
 $('exp').onclick=async()=>{
+  let all=items;
+  if(db){try{const m=new Map(),s=await db.collection('logs').get({source:'server'});for(const d of s.docs){const v=d.data();if(v&&v.id&&v.t&&T[v.type])m.set(v.id,v)}
+    for(const p of pending){if(p.op==='set')m.set(p.o.id,p.o);else m.delete(p.id)}all=[...m.values()]}catch(e){toast('電波のある所でもう一度');return}}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['日時','種類','内容','担当'].map(q).join(',')].concat([...items].reverse().map(x=>{const d=new Date(x.t);return [d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+hm(x.t),label(x),x.type==='diaper'?'':detail(x),WHO[x.by]||''].map(q).join(',')}));
+  const rows=[['日時','種類','内容','担当'].map(q).join(',')].concat([...all].sort((a,b)=>a.t-b.t).map(x=>{const d=new Date(x.t);return [d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+hm(x.t),label(x),x.type==='diaper'?'':detail(x),WHO[x.by]||''].map(q).join(',')}));
   const d=new Date();
-  try{const b=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='育児記録_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(items.length+'件を保存した')}
+  try{const b=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='育児記録_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(all.length+'件を保存した')}
   catch(e){toast('保存できなかった')}
 };
 
@@ -547,6 +594,12 @@ setSync('この端末に保存中');
 drawMe();drawArt();route();
 
 /* shared storage */
+let unwatch=null;
+function watchLogs(n){
+  if(unwatch)unwatch();
+  unwatch=db.collection('logs').orderBy('t','desc').limit(n).onSnapshot(s=>{readErr=false;$('older').hidden=s.docs.length<n;applySnap(s);drawWarn()},()=>{readErr=true;drawWarn()});
+  $('older').onclick=()=>{$('older').hidden=true;watchLogs(n+700)};
+}
 async function getDb(){
   if(!FB||!FAM||!window.firebase)return null;
   firebase.initializeApp(FB);const fs=firebase.firestore();
@@ -562,11 +615,11 @@ $('famCopy').onclick=async()=>{const u=location.origin+location.pathname+'?k='+F
     db=await getDb();
     if(!db){dbState='none';setSync(FAM?'この端末だけに保存中（保存先につながらない）':'この端末だけに保存中（家族のURLで開いていない）');drawWarn();return}
     dbState='ok';
-    db.collection('logs').orderBy('t','desc').limit(1000).onSnapshot(s=>{readErr=false;applySnap(s);drawWarn()},()=>{readErr=true;drawWarn()});
+    watchLogs(300);
     try{const c=await db.doc('config/main').get();if(c.exists){const v=c.data();if(v.milkH>0)cfg.milkH=v.milkH;if(v.breastH>0)cfg.breastH=v.breastH;render()}}catch(e){}
     for(const m of Object.keys(MOODS)){try{const c=await db.doc('img/'+m).get();if(c.exists&&okImg(c.data().d))imgs[m]=c.data().d;else if(!(c.metadata&&c.metadata.fromCache))delete imgs[m]}catch(e){}}
     saveImgs();drawArt();render();
-    flush();
+    flush();syncPush();
   }catch(e){dbState='none';setSync('この端末だけに保存中')}
 })();
 setTimeout(()=>{if(dbState==='wait'){dbState='none';drawWarn()}},15000);
