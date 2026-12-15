@@ -18,17 +18,22 @@ img{width:min(64vw,280px);height:auto;border-radius:22%}
 a.go{display:block;width:min(86vw,360px);padding:18px;border-radius:999px;background:#ff8f8f;color:#fff;text-align:center;font-weight:700;font-size:20px;text-decoration:none}
 a.go:focus-visible{outline:3px solid #222;outline-offset:3px}
 p{margin:0;max-width:360px;color:#666;font-size:15px}
-.app p.hint{display:none}
+.app main{visibility:hidden}
 </style>
 </head>
 <body>
 <main>
 <img src="icon-512.png" alt="">
 <a class="go" id="go" href="https://claude.ai/artifact/BTFb5CkccghwY2VfB9ipEz">アプリをひらく</a>
-<p class="hint">このページをホーム画面に追加すると、この絵のアイコンからアプリをひらけます。<br>iPhone: Safariの共有ボタン →「ホーム画面に追加」<br>Android: Chromeのメニュー →「ホーム画面に追加」</p>
+<p class="hint">このページをホーム画面に追加すると、この絵のアイコンからすぐアプリがひらきます。<br>iPhone: Safariの共有ボタン →「ホーム画面に追加」<br>Android: Chromeのメニュー →「ホーム画面に追加」</p>
 </main>
 <script>
-{const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;if(sa)document.body.classList.add('app')}
+{const U='https://claude.ai/artifact/BTFb5CkccghwY2VfB9ipEz';
+ const nav=(performance.getEntriesByType('navigation')[0]||{}).type;
+ const home=new URLSearchParams(location.search).has('go');
+ if(home&&nav!=='back_forward'){document.body.classList.add('app');location.replace(U);setTimeout(()=>document.body.classList.remove('app'),3000)}
+ else if(!home){try{history.replaceState(null,'','?go=1')}catch(e){}}
+ addEventListener('pageshow',e=>{if(e.persisted)document.body.classList.remove('app')})}
 </script>
 </body>
 </html>

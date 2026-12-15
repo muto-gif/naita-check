@@ -1,7 +1,7 @@
 {
   "name": "泣いたときチェック",
   "short_name": "泣いたとき",
-  "start_url": "./",
+  "start_url": "./?go=1",
   "scope": "./",
   "display": "browser",
   "background_color": "#ffffff",
