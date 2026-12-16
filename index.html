@@ -195,7 +195,7 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
   <section id="v-cry" hidden>
     <div class="bar-top"><button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>もどる</button><h1>泣いたとき</h1><span class="spacer"></span></div>
     <div id="flow"></div>
-    <details class="warn"><summary>すぐ病院に相談する目安</summary>いつもと違う激しい泣き方が続く・ぐったりしている・ミルクを飲まない・生後3か月未満で38℃以上の熱があるときは、このチェックより受診を優先する。夜間や休日は小児救急電話相談 #8000、緊急時は 119。</details>
+    <details class="warn"><summary>すぐ病院に相談する目安</summary>いつもと違う激しい泣き方が続く・ぐったりしている・ミルクを飲まない・生後3か月未満で38℃以上の熱があるときは、このチェックより受診を優先する。夜間や休日は小児救急電話相談 #8000、緊急時は 119。このチェックは医学的な判断基準ではない。</details>
   </section>
 
   <section id="v-log" hidden>
@@ -233,8 +233,6 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
     <h2>家族のURL</h2>
     <div class="card"><div class="stack"><button data-fam="h">かんた用をコピー</button><button data-fam="w">なな用をコピー</button></div></div>
     <p>開いたURLの人の名前で記録される。このURLを知っている人は記録を見たり付けたりできる。家族以外には送らない。</p>
-    <h2>このアプリについて</h2>
-    <p>泣いたときの確認の順番と授乳間隔は、ブログ記事<a href="https://takumif.hatenablog.com/entry/ikuzi">「男性の立場で育児を本気でやったのでマニュアル化した（新生児期）」</a>のフローチャートをもとにしている。個人の経験にもとづく手順で、医学的な判断基準ではない。</p>
     <div id="sync"></div>
     <p id="ver"></p>
   </section>
@@ -255,7 +253,7 @@ const DK={pee:'おしっこ',poo:'うんち',both:'両方'};
 const SIDE={L:'左',R:'右',B:'両方'};
 const WHO={h:'かんた',w:'なな'};
 const CR={spit:'吐きもどし',leak:'おむつ漏れ',other:'その他'};
-const VER='20261216-1711';
+const VER='20261216-1715';
 const LS='babylog.v1',LP='babylog.prefs',LM='babylog.me';
 const qs=k=>{try{return new URLSearchParams(location.search).get(k)||''}catch(e){return ''}};
 /* who uses this phone: the personal link (&u=) always decides. Without it: localStorage, then a cookie, then &me=
