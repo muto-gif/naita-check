@@ -78,6 +78,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .sum{display:flex;flex-wrap:wrap;gap:6px;font-size:15px;margin-bottom:4px}
 .sum span{background:var(--card);border-radius:999px;padding:4px 12px}
 .sum b{font-weight:900;font-size:17px}
+/* week summary */
+:root{--g-milk:#3f97c4;--g-breast:#e0709a;--g-pee:#c99400;--g-poo:#b0713f;--g-sleep:#7c88e0}
+.wknav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wknav span{flex:1;text-align:center;font-weight:900}
+.wknav button:disabled{opacity:.3;cursor:default}
+.dayd{background:var(--soft);border-radius:18px;padding:10px 14px;margin-bottom:12px;font-size:16px}
+.dayd b{display:block;font-weight:900}
+.dayd span{display:inline-block;margin-right:14px}
+.ch{background:var(--card);border-radius:22px;padding:12px 12px 8px;box-shadow:0 2px 8px #0000000f;margin-bottom:12px}
+.ch h2{font-size:17px;font-weight:900;margin:0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ch h2 small{font-size:14px;font-weight:700;color:var(--mut)}
+.lg{display:flex;gap:14px;font-size:14px;color:var(--mut);margin:0 4px;font-weight:700}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:6px}
+.cols button{background:none;box-shadow:none;border-radius:12px;padding:4px 0;min-height:0;display:block;text-align:center}
+.cols button.on{background:var(--soft)}
+.plot{height:104px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;border-bottom:1px solid var(--line)}
+.plot span{font-size:14px;font-weight:900;line-height:1.3;white-space:nowrap}
+.plot i{display:block;width:22px;flex:none}
+.plot i.top{border-radius:4px 4px 0 0}
+.cols .dl{font-size:13px;line-height:1.3;color:var(--mut);font-weight:700;padding-top:4px;white-space:nowrap}
+.cols .on .dl{color:var(--ink);font-weight:900}
+.wknote{color:var(--mut);font-size:14px;margin:4px 4px 0}
 /* cry flow */
 .prog{display:flex;justify-content:center;gap:8px;margin:2px 0 6px}
 .prog i{width:10px;height:10px;border-radius:50%;background:var(--line)}
@@ -122,6 +145,8 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
 #toast.on{opacity:1;pointer-events:auto}
 #toast button{min-height:40px;padding:4px 14px;background:var(--bg);color:var(--ink);font-size:15px;box-shadow:none}
 #toast.solo{padding:10px 18px}
+#toast .tb{display:flex;gap:6px}
+.row .lb em{display:block;font-style:normal;font-weight:500;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 /* prefs */
 .prefs h2{font-size:17px;margin:24px 0 8px;font-weight:900}
 .prefs p{color:var(--mut);font-size:15px;margin:6px 0}
@@ -175,9 +200,13 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
 
   <section id="v-log" hidden>
     <div class="bar-top"><button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>もどる</button><h1>記録の一覧</h1><span class="spacer"></span></div>
-    <div class="sum" id="sum"></div>
-    <div id="hist"></div>
-    <button id="older" style="width:100%" hidden>もっと前の記録を見る</button>
+    <div class="seg" id="logTab" style="margin-bottom:12px"><button data-tab="list">一覧</button><button data-tab="week">7日のまとめ</button></div>
+    <div id="logList">
+      <div class="sum" id="sum"></div>
+      <div id="hist"></div>
+      <button id="older" style="width:100%" hidden>もっと前の記録を見る</button>
+    </div>
+    <div id="week" hidden></div>
   </section>
 
   <section id="v-prefs" class="prefs" hidden>
@@ -214,7 +243,7 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
 </main>
 
 <div id="sheet" role="dialog" aria-modal="true"><div class="pane" id="pane"></div></div>
-<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">取り消す</button></div>
+<div id="toast" role="status"><span id="tMsg"></span><span class="tb"><button id="tMemo">メモ</button><button id="tUndo">取り消す</button></span></div>
 <div id="alarm" class="full" role="alertdialog" aria-modal="true"><span id="alarmM" class="bob"></span><h3>授乳の時間</h3><p id="alarmTxt"></p>
 <button class="pri" id="aRec">授乳を記録する</button><button id="aSnooze">30分後にもう一度</button><button id="aClose">閉じる</button></div>
 <div id="whoAsk" class="full" role="dialog" aria-modal="true"><span id="whoM"></span><h3>この端末を使うのは？</h3><p>記録に担当者として残る（あとで設定から変えられる）</p><div class="seg"><button data-me="h">かんた</button><button data-me="w">なな</button></div></div>
@@ -354,10 +383,63 @@ function setHero(mood){
   if(!el.getAttribute('src')){el.src=u;return}
   el.classList.add('swap');setTimeout(()=>{el.src=u;el.classList.remove('swap')},250);
 }
-const rowHtml=x=>`<button class="row" data-edit="${esc(x.id)}"><span class="tm">${hm(x.t)}</span>${icon(x.type,x.kind)}<span class="lb">${esc(label(x))}<span>${x.type==='diaper'?'':esc(detail(x))}</span></span>${WHO[x.by]?`<span class="who ${x.by}">${WHO[x.by]}</span>`:''}</button>`;
+const rowHtml=x=>`<button class="row" data-edit="${esc(x.id)}"><span class="tm">${hm(x.t)}</span>${icon(x.type,x.kind)}<span class="lb">${esc(label(x))}<span>${x.type==='diaper'?'':esc(detail(x))}</span>${x.memo?`<em>${esc(x.memo)}</em>`:''}</span>${WHO[x.by]?`<span class="who ${x.by}">${WHO[x.by]}</span>`:''}</button>`;
+
+/* week summary */
+let tab='list',wkBack=0,wkSel='',hasMore=false,loadMore=()=>{};
+const WD='日月火水木金土';
+function sleepSpans(now){ // a nap counts only when both ends are recorded, or while the baby is still asleep
+  const a=items.filter(x=>x.type==='sleep'||x.type==='wake').sort((p,q)=>p.t-q.t),out=[];
+  a.forEach((x,i)=>{if(x.type!=='sleep')return;const n=a[i+1],e=n?(n.type==='wake'?n.t:0):now;if(e>x.t&&e-x.t<=16*3600000)out.push([x.t,e])});
+  return out;
+}
+function weekDays(now){
+  const n=new Date(now),day=i=>new Date(n.getFullYear(),n.getMonth(),n.getDate()-wkBack*7-6+i).getTime(),sp=sleepSpans(now);
+  return [...Array(7)].map((_,i)=>{
+    const s=day(i),e=day(i+1),l=items.filter(x=>x.t>=s&&x.t<e),c=f=>l.filter(f).length,sum=(ty,k)=>l.reduce((a,x)=>a+(x.type===ty?+x[k]||0:0),0);
+    const sleep=sp.reduce((a,[p,q])=>a+Math.max(0,Math.min(q,e)-Math.max(p,s)),0)/60000;
+    return {s,key:dayKey(s),today:dayKey(s)===dayKey(now),any:l.length>0||sleep>0,future:s>now,
+      milk:c(x=>x.type==='milk'),breast:c(x=>x.type==='breast'),ml:sum('milk','ml'),min:sum('breast','min'),
+      pee:c(x=>x.type==='diaper'&&x.kind!=='poo'),poo:c(x=>x.type==='diaper'&&x.kind!=='pee'),sleep};
+  });
+}
+const num1=v=>String(Math.round(v*10)/10);
+function chart(ds,title,unit,parts,show){
+  const tot=d=>parts.reduce((a,p)=>a+d[p.k]*(p.m||1),0),max=Math.max(...ds.map(tot),0),full=ds.filter(d=>d.any&&!d.today);
+  const avg=full.length?full.reduce((a,d)=>a+tot(d),0)/full.length:null;
+  return `<div class="ch"><h2>${title}${avg==null?'':`<small>1日平均 ${show?show(avg):num1(avg)}${unit}</small>`}</h2>
+  ${parts.length>1?`<div class="lg">${parts.map(p=>`<span><i style="background:var(--g-${p.c})"></i>${p.n}</span>`).join('')}</div>`:''}
+  <div class="cols">${ds.map(d=>{const v=tot(d),seg=parts.filter(p=>d[p.k]>0);
+    return `<button data-day="${d.key}" class="${d.key===wkSel?'on':''}" aria-label="${dayName(d)} ${title} ${d.any?(show?show(v):num1(v))+unit:'記録なし'}"><div class="plot"><span>${d.any?(show?show(v):num1(v)):'−'}</span>${seg.map((p,i)=>`<i class="${i?'':'top'}" style="height:${Math.max(3,Math.round(d[p.k]*(p.m||1)/max*78))}px;background:var(--g-${p.c})"></i>`).join('')}</div><div class="dl">${d.today?'きょう':new Date(d.s).getDate()+'日'}</div></button>`}).join('')}</div></div>`;
+}
+const dayName=d=>{const x=new Date(d.s);return (x.getMonth()+1)+'月'+x.getDate()+'日（'+WD[x.getDay()]+'）'};
+function renderWeek(){
+  const now=Date.now(),ds=weekDays(now);
+  const part=hasMore&&items.length&&items[items.length-1].t>=ds[0].s-86400000;
+  if(part)loadMore();
+  if(!ds.some(d=>d.key===wkSel))wkSel=ds[6].key;
+  const d=ds.find(x=>x.key===wkSel),t1=[];
+  if(d.milk)t1.push('ミルク '+d.milk+'回 '+d.ml+'ml');if(d.breast)t1.push('母乳 '+d.breast+'回 '+d.min+'分');
+  if(d.pee)t1.push('おしっこ '+d.pee+'回');if(d.poo)t1.push('うんち '+d.poo+'回');if(d.sleep>=1)t1.push('寝た時間 '+ago(d.sleep*60000));
+  const md=x=>{const q=new Date(x.s);return (q.getMonth()+1)+'月'+q.getDate()+'日'},first=items.length?items[items.length-1].t:now;
+  $('week').innerHTML=`<div class="wknav"><button class="ibtn" data-wk="1" aria-label="前の7日"${first>=ds[0].s&&!hasMore?' disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span>${md(ds[0])}〜${md(ds[6])}</span><button class="ibtn" data-wk="-1" aria-label="次の7日"${wkBack?'':' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="dayd" aria-live="polite"><b>${dayName(d)}${d.today?' きょう':''}</b>${part?'読み込み中':t1.map(s=>`<span>${s}</span>`).join('')||'記録なし'}</div>`
+  +chart(ds,'授乳の回数','回',[{k:'milk',c:'milk',n:'ミルク'},{k:'breast',c:'breast',n:'母乳'}])
+  +chart(ds,'ミルクの量','ml',[{k:'ml',c:'milk'}],v=>String(Math.round(v)))
+  +(ds.some(x=>x.min)?chart(ds,'母乳の時間','分',[{k:'min',c:'breast'}],v=>String(Math.round(v))):'')
+  +chart(ds,'おしっこの回数','回',[{k:'pee',c:'pee'}])+chart(ds,'うんちの回数','回',[{k:'poo',c:'poo'}])
+  +chart(ds,'寝た時間','時間',[{k:'sleep',m:1/60,c:'sleep'}])
+  +'<p class="wknote">平均にきょうは入れない。寝た時間は「寝た」と「起きた」の両方を記録した分だけ数える。</p>';
+}
+$('logTab').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;wkBack=0;wkSel='';render()});
+$('week').addEventListener('click',e=>{const w=e.target.closest('[data-wk]'),d=e.target.closest('[data-day]');
+  if(w){wkBack=Math.max(0,wkBack+ +w.dataset.wk);wkSel='';renderWeek()}else if(d){wkSel=d.dataset.day;renderWeek()}});
 
 /* history */
 function renderLog(){
+  for(const b of $('logTab').children)b.classList.toggle('on',b.dataset.tab===tab);
+  $('logList').hidden=tab!=='list';$('week').hidden=tab!=='week';
+  if(tab==='week'){renderWeek();return}
   const now=Date.now(),today=dayKey(now),td=items.filter(x=>dayKey(x.t)===today),c=ty=>td.filter(x=>x.type===ty);
   const ml=c('milk').reduce((a,x)=>a+(+x.ml||0),0);
   $('sum').innerHTML=`<span>きょう</span><span>ミルク <b>${c('milk').length}</b>回 ${ml}ml</span><span>母乳 <b>${c('breast').length}</b>回</span><span>おしっこ <b>${c('diaper').filter(x=>x.kind!=='poo').length}</b></span><span>うんち <b>${c('diaper').filter(x=>x.kind!=='pee').length}</b></span>`;
@@ -419,7 +501,7 @@ $('cryBtn').onclick=()=>{cry={i:0,out:false,end:null};go('cry')};
 /* quick record */
 function quick(type,kind){
   const o={id:newId(),type,t:Date.now()};if(kind)o.kind=kind;if(WHO[me])o.by=me;if(type==='clothes')o.why='spit';
-  upsert(o);toast(label(o)+'を記録した',()=>{remove(o.id);toast('取り消した')});
+  upsert(o);toast(label(o)+'を記録',()=>{remove(o.id);toast('取り消した')},()=>{const x=items.find(i=>i.id===o.id);if(x){openSheet(x,false);$('sMemo').focus()}});
 }
 
 /* sheet */
@@ -441,6 +523,7 @@ function drawSheet(){
   if(t==='diaper')f=`<div class="fld"><span class="lbl">中身</span>${seg('kind',DK)}</div>`;
   if(t==='clothes')f=`<div class="fld"><span class="lbl">理由</span>${seg('why',CR)}</div>`;
   const more=`<div class="fld"><label for="sTime">時刻</label><input id="sTime" type="datetime-local" value="${toLocal(cur.t)}"></div><div class="fld"><span class="lbl">担当</span>${seg('by',WHO)}</div>`;
+  f+=`<div class="fld"><label for="sMemo">ひとことメモ</label><input id="sMemo" type="text" maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="なくてもよい" value="${esc(cur.memo||'')}"></div>`;
   $('pane').innerHTML=`<h3>${icon(t,cur.kind)}${esc(isNew?T[t].n:label(cur))}</h3>${f}
   ${isNew?`<details class="opt"><summary>時刻・担当を変える</summary>${more}</details>`:more}
   <div class="btns"><button class="pri" data-s="ok">${isNew?'記録する':'保存する'}</button>
@@ -451,10 +534,13 @@ $('pane').addEventListener('click',e=>{
   if(b.dataset.f){cur[b.dataset.f]=b.dataset.v;const op=$('pane').querySelector('details')?.open;drawSheet();if(op)$('pane').querySelector('details').open=true;return}
   if(b.dataset.inc){const k=b.dataset.inc;cur[k]=Math.max(0,(+cur[k]||0)+ +b.dataset.d);b.parentNode.querySelector('output').textContent=cur[k]+(k==='ml'?'ml':'分');return}
   const s=b.dataset.s;
-  if(s==='ok'){const el=$('sTime');if(el)cur.t=fromLocal(el.value);upsert(cur);close();toast(label(cur)+(isNew?'を記録した':'を直した'))}
+  if(s==='ok'){const el=$('sTime');if(el)cur.t=fromLocal(el.value);cur.memo=$('sMemo').value.trim().slice(0,100)||undefined;upsert(cur);close();toast(label(cur)+(isNew?'を記録した':'を直した'))}
   else if(s==='del'){if(b.dataset.sure){remove(cur.id);close();toast('記録を消した')}else{b.dataset.sure=1;b.textContent='もう一度押すと消える'}}
   else if(s==='x')close();
 });
+// keep typed values: tapping a choice redraws the sheet
+$('pane').addEventListener('input',e=>{if(e.target.id==='sMemo')cur.memo=e.target.value;else if(e.target.id==='sTime'&&e.target.value)cur.t=fromLocal(e.target.value)});
+$('pane').addEventListener('keydown',e=>{if(e.target.id==='sMemo'&&e.key==='Enter'&&!e.isComposing)e.target.blur()});
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 function close(){$('sheet').classList.remove('on')}
@@ -463,9 +549,10 @@ document.addEventListener('click',e=>{
   const n=e.target.closest('[data-new]');if(n){const ty=n.dataset.new;if(ty==='milk'||ty==='breast')openSheet({type:ty,t:Date.now()},true);else quick(ty,n.dataset.kind);return}
   const ed=e.target.closest('[data-edit]');if(ed){const x=items.find(i=>i.id===ed.dataset.edit);if(x)openSheet(x,false)}
 });
-let tt,undoFn=null;
-function toast(s,undo){const el=$('toast');$('tMsg').textContent=s;undoFn=undo||null;$('tUndo').hidden=!undo;el.classList.toggle('solo',!undo);el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{el.classList.remove('on');undoFn=null},undo?5000:2200)}
-$('tUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('on');if(f)f()};
+let tt,undoFn=null,memoFn=null;
+function toast(s,undo,memo){const el=$('toast');$('tMsg').textContent=s;undoFn=undo||null;memoFn=memo||null;$('tUndo').hidden=!undo;$('tMemo').hidden=!memo;el.classList.toggle('solo',!undo);el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{el.classList.remove('on');undoFn=memoFn=null},undo?5000:2200)}
+const tap=w=>{const f=w;undoFn=memoFn=null;$('toast').classList.remove('on');if(f)f()};
+$('tUndo').onclick=()=>tap(undoFn);$('tMemo').onclick=()=>tap(memoFn);
 
 /* prefs */
 const LIM={milkH:[0.5,8],breastH:[0.5,8],before:[0,60]};
@@ -582,7 +669,7 @@ $('exp').onclick=async()=>{
   if(db){try{const m=new Map(),s=await db.collection('logs').get({source:'server'});for(const d of s.docs){const v=d.data();if(v&&v.id&&v.t&&T[v.type])m.set(v.id,v)}
     for(const p of pending){if(p.op==='set')m.set(p.o.id,p.o);else m.delete(p.id)}all=[...m.values()]}catch(e){toast('電波のある所でもう一度');return}}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['日時','種類','内容','担当'].map(q).join(',')].concat([...all].sort((a,b)=>a.t-b.t).map(x=>{const d=new Date(x.t);return [d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+hm(x.t),label(x),x.type==='diaper'?'':detail(x),WHO[x.by]||''].map(q).join(',')}));
+  const rows=[['日時','種類','内容','担当','メモ'].map(q).join(',')].concat([...all].sort((a,b)=>a.t-b.t).map(x=>{const d=new Date(x.t);return [d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+hm(x.t),label(x),x.type==='diaper'?'':detail(x),WHO[x.by]||'',x.memo||''].map(q).join(',')}));
   const d=new Date();
   try{const b=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='育児記録_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(all.length+'件を保存した')}
   catch(e){toast('保存できなかった')}
@@ -611,7 +698,7 @@ keepMe();drawMe();drawArt();route();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 
 /* update: a resumed or cached home-screen app moves to the newest version by itself */
-const VER='20261216-1124';let verAt=0;
+const VER='20261216-1331';let verAt=0;
 $('ver').textContent='バージョン '+VER;
 const busy=()=>$('sheet').classList.contains('on')||$('alarm').classList.contains('on')||view!=='home'||pushBusy;
 async function checkVer(){
@@ -627,8 +714,8 @@ window.addEventListener('pageshow',checkVer);setInterval(()=>{if(!document.hidde
 let unwatch=null;
 function watchLogs(n){
   if(unwatch)unwatch();
-  unwatch=db.collection('logs').orderBy('t','desc').limit(n).onSnapshot(s=>{readErr=false;$('older').hidden=s.docs.length<n;applySnap(s);drawWarn()},()=>{readErr=true;drawWarn()});
-  $('older').onclick=()=>{$('older').hidden=true;watchLogs(n+700)};
+  unwatch=db.collection('logs').orderBy('t','desc').limit(n).onSnapshot(s=>{readErr=false;hasMore=s.docs.length>=n;loadMore=()=>{loadMore=()=>{};watchLogs(n+700)};$('older').hidden=!hasMore;applySnap(s);drawWarn()},()=>{readErr=true;drawWarn()});
+  $('older').onclick=()=>{$('older').hidden=true;loadMore()};
 }
 async function getDb(){
   if(!FB||!FAM||!window.firebase)return null;
