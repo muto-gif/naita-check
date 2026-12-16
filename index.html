@@ -211,8 +211,6 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
 
   <section id="v-prefs" class="prefs" hidden>
     <div class="bar-top"><button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>もどる</button><h1>設定</h1><span class="spacer"></span></div>
-    <h2>この端末を使う人</h2>
-    <div class="seg" id="meSeg"></div>
     <h2>授乳の間隔</h2>
     <div class="card">
       <div class="line2"><span>ミルクのあと</span><div class="num"><button data-cf="milkH" data-d="-0.5" aria-label="減らす">−</button><output id="oMilk"></output><button data-cf="milkH" data-d="0.5" aria-label="増やす">＋</button></div></div>
@@ -233,8 +231,8 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
     <div class="card"><button id="exp" style="width:100%">記録をファイルに保存（CSV）</button></div>
     <p>記録は家族専用の保存先（Firebase）に保存され、家族のURLで開いた端末どうしで同じものが見える。念のため月に一度ほどファイルにも保存しておくと安心。</p>
     <h2>家族のURL</h2>
-    <div class="card"><button id="famCopy" style="width:100%">家族のURLをコピー</button></div>
-    <p>このURLを知っている人は記録を見たり付けたりできる。家族以外には送らない。</p>
+    <div class="card"><div class="stack"><button data-fam="h">かんた用をコピー</button><button data-fam="w">なな用をコピー</button></div></div>
+    <p>開いたURLの人の名前で記録される。このURLを知っている人は記録を見たり付けたりできる。家族以外には送らない。</p>
     <h2>このアプリについて</h2>
     <p>泣いたときの確認の順番と授乳間隔は、ブログ記事<a href="https://takumif.hatenablog.com/entry/ikuzi">「男性の立場で育児を本気でやったのでマニュアル化した（新生児期）」</a>のフローチャートをもとにしている。個人の経験にもとづく手順で、医学的な判断基準ではない。</p>
     <div id="sync"></div>
@@ -246,7 +244,7 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
 <div id="toast" role="status"><span id="tMsg"></span><span class="tb"><button id="tMemo">メモ</button><button id="tUndo">取り消す</button></span></div>
 <div id="alarm" class="full" role="alertdialog" aria-modal="true"><span id="alarmM" class="bob"></span><h3>授乳の時間</h3><p id="alarmTxt"></p>
 <button class="pri" id="aRec">授乳を記録する</button><button id="aSnooze">30分後にもう一度</button><button id="aClose">閉じる</button></div>
-<div id="whoAsk" class="full" role="dialog" aria-modal="true"><span id="whoM"></span><h3>この端末を使うのは？</h3><p>記録に担当者として残る（あとで設定から変えられる）</p><div class="seg"><button data-me="h">かんた</button><button data-me="w">なな</button></div></div>
+<div id="whoAsk" class="full" role="dialog" aria-modal="true"><span id="whoM"></span><h3>この端末を使うのは？</h3><p>記録に担当者として残る</p><div class="seg"><button data-me="h">かんた</button><button data-me="w">なな</button></div></div>
 
 <script>
 {
@@ -257,21 +255,20 @@ const DK={pee:'おしっこ',poo:'うんち',both:'両方'};
 const SIDE={L:'左',R:'右',B:'両方'};
 const WHO={h:'かんた',w:'なな'};
 const CR={spit:'吐きもどし',leak:'おむつ漏れ',other:'その他'};
+const VER='20261216-1711';
 const LS='babylog.v1',LP='babylog.prefs',LM='babylog.me';
 const qs=k=>{try{return new URLSearchParams(location.search).get(k)||''}catch(e){return ''}};
-/* who uses this phone: kept in localStorage, a cookie and the page URL, so a home-screen icon never has to ask again.
-   A personal link (&u=) decides. &me= is the old name: earlier versions still cached on a phone rewrite it, so it is only a fallback. Only inside a home-screen app, whose URL is fixed, a later change in the settings wins over the same link. */
-const LK='babylog.meLink',APP=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-const linkMe=()=>WHO[qs('u')]?qs('u'):qs('me');
-let me='';try{me=localStorage.getItem(LM)||''}catch(e){}
+/* who uses this phone: the personal link (&u=) always decides. Without it: localStorage, then a cookie, then &me=
+   (the old name of the parameter, which earlier versions still cached on a phone may have rewritten). */
+let me=qs('u');
+if(!WHO[me]){try{me=localStorage.getItem(LM)||''}catch(e){me=''}}
 if(!WHO[me])me=(/(?:^|; )babylog_me=(\w)/.exec(document.cookie)||[])[1]||'';
-{const u=linkMe();let k='';try{k=localStorage.getItem(LK)||''}catch(e){}
-  if(WHO[u]&&(!APP||u!==k||!WHO[me]))me=u}
+if(!WHO[me])me=qs('me');
 if(!WHO[me])me='';
 function keepMe(){
   if(!WHO[me])return;
-  try{const u=new URL(location.href);if(!APP||!WHO[linkMe()]){u.searchParams.delete('me');u.searchParams.set('u',me)}if(FAM)u.searchParams.set('k',FAM);if(u.href!==location.href)history.replaceState(history.state,'',u.href)}catch(e){}
-  try{localStorage.setItem(LM,me);localStorage.setItem(LK,linkMe())}catch(e){}
+  try{const u=new URL(location.href);u.searchParams.delete('me');u.searchParams.set('u',me);if(FAM)u.searchParams.set('k',FAM);if(u.href!==location.href)history.replaceState(history.state,'',u.href)}catch(e){}
+  try{localStorage.setItem(LM,me)}catch(e){}
   try{document.cookie='babylog_me='+me+'; max-age=34560000; path='+location.pathname+'; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'')}catch(e){}
 }
 const $=id=>document.getElementById(id);
@@ -644,7 +641,7 @@ async function syncPush(){ // the phone may drop or renew the subscription on it
 drawPush();
 
 /* who */
-function drawMe(){$('whoAsk').classList.toggle('on',!WHO[me]);$('whoM').innerHTML=mas('happy',140);$('meSeg').innerHTML=Object.entries(WHO).map(([k,n])=>`<button data-me="${k}" class="${me===k?'on':''}">${n}</button>`).join('')}
+function drawMe(){$('whoAsk').classList.toggle('on',!WHO[me]);$('whoM').innerHTML=mas('happy',140);$('ver').textContent=(WHO[me]?'「'+WHO[me]+'」で記録中・':'')+'バージョン '+VER}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;me=b.dataset.me;keepMe();drawMe();toast('この端末は「'+WHO[me]+'」で記録する')});
 
 /* character images */
@@ -698,8 +695,7 @@ keepMe();drawMe();drawArt();route();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 
 /* update: a resumed or cached home-screen app moves to the newest version by itself */
-const VER='20261216-1331';let verAt=0;
-$('ver').textContent='バージョン '+VER;
+let verAt=0;
 const busy=()=>$('sheet').classList.contains('on')||$('alarm').classList.contains('on')||view!=='home'||pushBusy;
 async function checkVer(){
   if(Date.now()-verAt<60000||busy())return;verAt=Date.now();
@@ -724,9 +720,9 @@ async function getDb(){
   const P='families/'+FAM+'/';
   return {doc:p=>fs.doc(P+p),collection:c=>fs.collection(P+c)};
 }
-$('famCopy').onclick=async()=>{const u=location.origin+location.pathname+'?k='+FAM;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fam]');if(!b)return;const u=location.origin+location.pathname+'?k='+FAM+'&u='+b.dataset.fam;
   if(!FAM){toast('家族のURLで開いていない');return}
-  try{await navigator.clipboard.writeText(u);toast('コピーした')}catch(e){toast(u)}};
+  try{await navigator.clipboard.writeText(u);toast(WHO[b.dataset.fam]+'用をコピーした')}catch(x){toast('コピーできなかった')}});
 (async()=>{
   try{
     db=await getDb();
