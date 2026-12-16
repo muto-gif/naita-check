@@ -230,16 +230,19 @@ const WHO={h:'かんた',w:'なな'};
 const CR={spit:'吐きもどし',leak:'おむつ漏れ',other:'その他'};
 const LS='babylog.v1',LP='babylog.prefs',LM='babylog.me';
 const qs=k=>{try{return new URLSearchParams(location.search).get(k)||''}catch(e){return ''}};
-/* who uses this phone: kept in localStorage, a cookie and the page URL, so a home-screen icon never has to ask again */
+/* who uses this phone: kept in localStorage, a cookie and the page URL, so a home-screen icon never has to ask again.
+   A personal link (&me=) decides. Only inside a home-screen app, whose URL is fixed, a later change in the settings wins over the same link. */
+const LK='babylog.meLink',APP=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let me='';try{me=localStorage.getItem(LM)||''}catch(e){}
 if(!WHO[me])me=(/(?:^|; )babylog_me=(\w)/.exec(document.cookie)||[])[1]||'';
-if(!WHO[me])me=qs('me');
+{const u=qs('me');let k='';try{k=localStorage.getItem(LK)||''}catch(e){}
+  if(WHO[u]&&(!APP||u!==k||!WHO[me]))me=u}
 if(!WHO[me])me='';
 function keepMe(){
   if(!WHO[me])return;
-  try{localStorage.setItem(LM,me)}catch(e){}
+  try{const u=new URL(location.href);if(!APP||!WHO[qs('me')])u.searchParams.set('me',me);if(FAM)u.searchParams.set('k',FAM);if(u.href!==location.href)history.replaceState(history.state,'',u.href)}catch(e){}
+  try{localStorage.setItem(LM,me);localStorage.setItem(LK,qs('me'))}catch(e){}
   try{document.cookie='babylog_me='+me+'; max-age=34560000; path='+location.pathname+'; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'')}catch(e){}
-  try{const u=new URL(location.href);u.searchParams.set('me',me);if(FAM)u.searchParams.set('k',FAM);if(u.href!==location.href)history.replaceState(history.state,'',u.href)}catch(e){}
 }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -607,7 +610,7 @@ keepMe();drawMe();drawArt();route();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 
 /* update: a resumed or cached home-screen app moves to the newest version by itself */
-const VER='20261216-1004';let verAt=0;
+const VER='20261216-1120';let verAt=0;
 $('ver').textContent='バージョン '+VER;
 const busy=()=>$('sheet').classList.contains('on')||$('alarm').classList.contains('on')||view!=='home'||pushBusy;
 async function checkVer(){
