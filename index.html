@@ -22,7 +22,7 @@
 --bg:light-dark(#fff8f3,#26212b);--card:light-dark(#fff,#352e3b);--ink:light-dark(#4a3a3a,#f6ecee);
 --mut:light-dark(#9a8886,#b9a9b2);--line:light-dark(#f1e4de,#463d4d);
 --acc:light-dark(#ff8f8f,#ff9d9d);--accink:#40302f;--sup:light-dark(#7ab8de,#9fd0ee);--soft:light-dark(#fff1dc,#43392f);--warn:light-dark(#e2575a,#ffb0b0);
---milk:#8ecae6;--breast:#ffafcc;--diaper:#ffd966;--poo:#e3b087;--clothes:#cdb4ff;--sleep:#a9b4ff;--wake:#ffc38a}
+--milk:#8ecae6;--breast:#ffafcc;--diaper:#ffd966;--poo:#e3b087;--clothes:#cdb4ff;--sleep:#a9b4ff;--wake:#ffc38a;--cute:#ffc1cc}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;font-weight:500;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -31,7 +31,7 @@ main>section{padding:10px 0 40px}
 #v-home{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;padding:8px 0 calc(12px + env(safe-area-inset-bottom))}
 button{font:inherit;font-weight:700;color:inherit;cursor:pointer;border:0;border-radius:20px;min-height:48px;padding:10px 14px;background:var(--card);box-shadow:0 2px 8px #0000000f;transition:transform .08s}
 button:active{transform:scale(.97)}
-button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
 .bar-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;margin-bottom:4px}
 .bar-top h1{font-size:18px;font-weight:900;margin:0;flex:1;text-align:center}
 .ibtn{width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
@@ -78,6 +78,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .sum{display:flex;flex-wrap:wrap;gap:6px;font-size:15px;margin-bottom:4px}
 .sum span{background:var(--card);border-radius:999px;padding:4px 12px}
 .sum b{font-weight:900;font-size:17px}
+/* cute moments */
+.cutebar{flex:none;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 14px;font-size:16px}
+.cutebar .ico{width:30px;height:30px}.cutebar .ico svg{width:20px;height:20px}
+.cutebar.new{background:var(--cute);color:#40302f;font-weight:900}
+.cc{background:var(--card);border-radius:22px;padding:14px 16px;box-shadow:0 2px 8px #0000000f;margin-top:12px}
+.cc .hd{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);font-weight:700}
+.cc .hd .nw{margin-left:auto;background:var(--acc);color:var(--accink);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:900}
+.cc p{margin:8px 0 10px;font-size:18px;white-space:pre-line;overflow-wrap:anywhere;font-weight:700}
+.cc .ft{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.cc .ft button{box-shadow:none;background:var(--bg);font-size:15px;padding:6px 16px}
+.cc .ft .lk.on{background:var(--cute);color:#40302f}
+.cc .ft .lkd{font-size:15px;color:var(--mut);font-weight:700}
+textarea{font:inherit;font-size:17px;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:112px;width:100%;resize:none}
 /* week summary */
 :root{--g-milk:#3f97c4;--g-breast:#e0709a;--g-pee:#c99400;--g-poo:#b0713f;--g-sleep:#7c88e0}
 .wknav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -146,7 +159,7 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
 #toast button{min-height:40px;padding:4px 14px;background:var(--bg);color:var(--ink);font-size:15px;box-shadow:none}
 #toast.solo{padding:10px 18px}
 #toast .tb{display:flex;gap:6px}
-.row .lb em{display:block;font-style:normal;font-weight:500;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.row .lb em{display:block;white-space:pre-line;font-style:normal;font-weight:500;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 /* prefs */
 .prefs h2{font-size:17px;margin:24px 0 8px;font-weight:900}
 .prefs p{color:var(--mut);font-size:15px;margin:6px 0}
@@ -188,6 +201,7 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
     <button id="warn" class="warnbar" data-go="prefs" hidden></button>
     <div class="hero" id="hero"><img id="heroImg" alt=""><span class="say" id="say"></span></div>
     <div class="tiles" id="tiles"></div>
+    <button class="cutebar" id="cuteBar" data-go="cute"></button>
     <button class="crybtn" id="cryBtn">泣いている</button>
     <div class="rec" id="rec"></div>
   </section>
@@ -207,6 +221,12 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
       <button id="older" style="width:100%" hidden>もっと前の記録を見る</button>
     </div>
     <div id="week" hidden></div>
+  </section>
+
+  <section id="v-cute" hidden>
+    <div class="bar-top"><button class="back" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>もどる</button><h1>かわいいできごと</h1><span class="spacer"></span></div>
+    <button class="pri" data-new="cute">かわいいを残す</button>
+    <div id="cuteList"></div>
   </section>
 
   <section id="v-prefs" class="prefs" hidden>
@@ -247,13 +267,13 @@ details.opt summary{color:var(--mut);font-size:15px;font-weight:700;cursor:point
 <script>
 {
 const T={
-  milk:{n:'ミルク'},breast:{n:'母乳'},diaper:{n:'おむつ'},clothes:{n:'着替え'},sleep:{n:'寝た'},wake:{n:'起きた'}
+  milk:{n:'ミルク'},breast:{n:'母乳'},diaper:{n:'おむつ'},clothes:{n:'着替え'},sleep:{n:'寝た'},wake:{n:'起きた'},cute:{n:'かわいい'}
 };
 const DK={pee:'おしっこ',poo:'うんち',both:'両方'};
 const SIDE={L:'左',R:'右',B:'両方'};
 const WHO={h:'かんた',w:'なな'};
 const CR={spit:'吐きもどし',leak:'おむつ漏れ',other:'その他'};
-const VER='20261216-1715';
+const VER='20261216-1724';
 const LS='babylog.v1',LP='babylog.prefs',LM='babylog.me';
 const qs=k=>{try{return new URLSearchParams(location.search).get(k)||''}catch(e){return ''}};
 /* who uses this phone: the personal link (&u=) always decides. Without it: localStorage, then a cookie, then &me=
@@ -289,7 +309,7 @@ function chick(m){
 }
 const pic=m=>okImg(imgs[m])?imgs[m]:(DEF[m]||null);
 const mas=(m,sz)=>{const u=pic(m);return `<span class="mw" style="--s:${sz}px">${u?`<img src="${u}" alt="">`:chick(m)}</span>`};
-const IC={milk:'<path d="M10 2h4v3h-4zM8 5h8v2H8zM8 7h8v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM8 12h3M8 15h3"/>',
+const IC={cute:'<circle cx="12" cy="12" r="9"/><path d="M8.5 10v.5M15.5 10v.5M8 14c1 2 2.3 3 4 3s3-1 4-3"/>',milk:'<path d="M10 2h4v3h-4zM8 5h8v2H8zM8 7h8v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM8 12h3M8 15h3"/>',
  breast:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
  pee:'<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>',
  poo:'<path d="M6 20h12a2 2 0 0 0 0-4h-1a2 2 0 0 0-1-4h-1a3 3 0 0 0-3-4c0 2-2 2-3 4H8a2 2 0 0 0-1 4H6a2 2 0 0 0 0 4z"/>',
@@ -322,8 +342,8 @@ function drawWarn(){const el=$('warn');let t='';
   else if(readErr&&dbState==='ok')t='共有の記録を読み込めていない（この端末の記録を表示中）';
   else if(pending.length&&dbState==='ok')t='送信待ちの記録 '+pending.length+'件（つながると自動で送る）';
   el.textContent=t;el.hidden=!t}
-function upsert(o){o={...o};for(const k in o)if(o[k]===undefined)delete o[k];const i=items.findIndex(x=>x.id===o.id);if(i>=0)items[i]=o;else items.push(o);sortI();pending.push({op:'set',o});save();drawWarn();flush();render()}
-function remove(id){items=items.filter(x=>x.id!==id);pending.push({op:'del',id});save();drawWarn();flush();render()}
+function upsert(o){o={...o};for(const k in o)if(o[k]===undefined)delete o[k];const i=items.findIndex(x=>x.id===o.id);if(i>=0)items[i]=o;else items.push(o);if(o.type==='cute')cuteOld.set(o.id,o);sortI();pending.push({op:'set',o});save();drawWarn();flush();render()}
+function remove(id){cuteOld.delete(id);items=items.filter(x=>x.id!==id);pending.push({op:'del',id});save();drawWarn();flush();render()}
 let flushing=false;
 async function flush(){
   if(!db||flushing)return;flushing=true;
@@ -368,6 +388,7 @@ function renderHome(){
   }else h+=`<div class="tile"><div class="k">ミルクから</div><div class="v">−</div><div class="d">記録なし</div></div>`;
   h+=`<div class="tile"><div class="k">おむつ替えから</div><div class="v">${dp?ago(now-dp.t):'−'}</div><div class="d">${dp?hm(dp.t)+' '+esc(DK[dp.kind]||''):'記録なし'}</div></div>`;
   $('tiles').innerHTML=h;
+  drawCuteBar();
   const z=sleeping();
   $('rec').innerHTML=[['milk','','ミルク'],['breast','','母乳'],['diaper','pee','おしっこ'],['diaper','poo','うんち'],[z?'wake':'sleep','',z?'起きた':'寝た'],['clothes','','着替え']]
     .map(([k,kind,n])=>`<button data-new="${k}"${kind?` data-kind="${kind}"`:''}>${icon(k,kind)}${n}</button>`).join('');
@@ -380,6 +401,33 @@ function setHero(mood){
 }
 const rowHtml=x=>`<button class="row" data-edit="${esc(x.id)}"><span class="tm">${hm(x.t)}</span>${icon(x.type,x.kind)}<span class="lb">${esc(label(x))}<span>${x.type==='diaper'?'':esc(detail(x))}</span>${x.memo?`<em>${esc(x.memo)}</em>`:''}</span>${WHO[x.by]?`<span class="who ${x.by}">${WHO[x.by]}</span>`:''}</button>`;
 
+/* cute moments: saved as ordinary records (type cute, text in memo). No phone notification on purpose: the other parent may be asleep. */
+const LC='babylog.cuteSeen';
+let cuteOld=new Map(),cuteGot=false,cuteNew=new Set(),cuteSeen=[];
+try{const a=JSON.parse(localStorage.getItem(LC)||'[]');if(Array.isArray(a))cuteSeen=a}catch(e){}
+function cutes(){ // loaded records, plus older ones fetched when the page is opened
+  const m=new Map(),edge=items.length?items[items.length-1].t:Infinity;
+  for(const [k,v] of cuteOld)if(v.t<edge)m.set(k,v);
+  for(const x of items)if(x.type==='cute')m.set(x.id,x);
+  return [...m.values()].sort((a,b)=>b.t-a.t);
+}
+const cuteUnread=()=>items.filter(x=>x.type==='cute'&&WHO[x.by]&&x.by!==me&&!cuteSeen.includes(x.id)&&x.t>Date.now()-14*86400000);
+function drawCuteBar(){const u=WHO[me]?cuteUnread():[];$('cuteBar').classList.toggle('new',u.length>0);
+  $('cuteBar').innerHTML=icon('cute')+(u.length?`${WHO[u[0].by]}からかわいい報告が${u.length}件`:'かわいいできごと')}
+function openCute(){cuteNew=new Set();
+  if(db&&!cuteGot){cuteGot=true;db.collection('logs').where('type','==','cute').get().then(s=>{for(const d of s.docs){const v=d.data();if(v&&v.id&&v.t)cuteOld.set(v.id,v)}for(const p of pending){if(p.op==='del')cuteOld.delete(p.id)}render()}).catch(()=>{cuteGot=false})}}
+function renderCute(){
+  const u=document.hidden?[]:cuteUnread();
+  if(u.length){u.forEach(x=>cuteNew.add(x.id));cuteSeen=[...cuteSeen,...u.map(x=>x.id)].slice(-500);try{localStorage.setItem(LC,JSON.stringify(cuteSeen))}catch(e){}}
+  const l=cutes(),today=dayKey(Date.now()),other=b=>b==='h'?'w':'h';
+  $('cuteList').innerHTML=l.map(x=>{const d=new Date(x.t),k=String(x.like||''),mine=x.by===me,by=WHO[x.by]?x.by:'';
+    return `<div class="cc"><div class="hd">${by?`<span class="who ${by}">${WHO[by]}</span>`:''}<span>${dayKey(x.t)===today?'きょう':(d.getMonth()+1)+'月'+d.getDate()+'日'} ${hm(x.t)}</span>${cuteNew.has(x.id)?'<span class="nw">新しい</span>':''}</div><p>${esc(x.memo)}</p><div class="ft">${mine||!WHO[me]?`<span class="lkd">${by&&k.includes(other(by))?'♥ '+WHO[other(by)]+'もきゅんとした':''}</span><button data-edit="${esc(x.id)}">直す</button>`:`<button class="lk${k.includes(me)?' on':''}" data-like="${esc(x.id)}" aria-pressed="${k.includes(me)}">${k.includes(me)?'♥ きゅんとした':'♡ きゅん'}</button>`}</div></div>`}).join('')
+    ||`<div class="empty">${mas('happy',150)}<br>ひとりで見ていたときのかわいいできごとを残すと、相手があとで見られる。</div>`;
+}
+const findRec=id=>items.find(i=>i.id===id)||cuteOld.get(id);
+$('cuteList').addEventListener('click',e=>{const b=e.target.closest('[data-like]');if(!b)return;const x=findRec(b.dataset.like);if(!x||!WHO[me])return;
+  const k=String(x.like||'');upsert({...x,like:k.includes(me)?k.replace(me,''):k+me})});
+
 /* week summary */
 let tab='list',wkBack=0,wkSel='',hasMore=false,loadMore=()=>{};
 const WD='日月火水木金土';
@@ -391,7 +439,7 @@ function sleepSpans(now){ // a nap counts only when both ends are recorded, or w
 function weekDays(now){
   const n=new Date(now),day=i=>new Date(n.getFullYear(),n.getMonth(),n.getDate()-wkBack*7-6+i).getTime(),sp=sleepSpans(now);
   return [...Array(7)].map((_,i)=>{
-    const s=day(i),e=day(i+1),l=items.filter(x=>x.t>=s&&x.t<e),c=f=>l.filter(f).length,sum=(ty,k)=>l.reduce((a,x)=>a+(x.type===ty?+x[k]||0:0),0);
+    const s=day(i),e=day(i+1),l=items.filter(x=>x.t>=s&&x.t<e&&x.type!=='cute'),c=f=>l.filter(f).length,sum=(ty,k)=>l.reduce((a,x)=>a+(x.type===ty?+x[k]||0:0),0);
     const sleep=sp.reduce((a,[p,q])=>a+Math.max(0,Math.min(q,e)-Math.max(p,s)),0)/60000;
     return {s,key:dayKey(s),today:dayKey(s)===dayKey(now),any:l.length>0||sleep>0,future:s>now,
       milk:c(x=>x.type==='milk'),breast:c(x=>x.type==='breast'),ml:sum('milk','ml'),min:sum('breast','min'),
@@ -518,10 +566,11 @@ function drawSheet(){
   if(t==='diaper')f=`<div class="fld"><span class="lbl">中身</span>${seg('kind',DK)}</div>`;
   if(t==='clothes')f=`<div class="fld"><span class="lbl">理由</span>${seg('why',CR)}</div>`;
   const more=`<div class="fld"><label for="sTime">時刻</label><input id="sTime" type="datetime-local" value="${toLocal(cur.t)}"></div><div class="fld"><span class="lbl">担当</span>${seg('by',WHO)}</div>`;
-  f+=`<div class="fld"><label for="sMemo">ひとことメモ</label><input id="sMemo" type="text" maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="なくてもよい" value="${esc(cur.memo||'')}"></div>`;
+  if(t==='cute')f=`<div class="fld"><label for="sMemo">どんなことがあった？</label><textarea id="sMemo" maxlength="300" placeholder="寝ながら笑った、など">${esc(cur.memo||'')}</textarea></div>`;
+  else f+=`<div class="fld"><label for="sMemo">ひとことメモ</label><input id="sMemo" type="text" maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="なくてもよい" value="${esc(cur.memo||'')}"></div>`;
   $('pane').innerHTML=`<h3>${icon(t,cur.kind)}${esc(isNew?T[t].n:label(cur))}</h3>${f}
   ${isNew?`<details class="opt"><summary>時刻・担当を変える</summary>${more}</details>`:more}
-  <div class="btns"><button class="pri" data-s="ok">${isNew?'記録する':'保存する'}</button>
+  <div class="btns"><button class="pri" data-s="ok">${isNew?(t==='cute'?'残す':'記録する'):'保存する'}</button>
   ${isNew?'':'<button class="del" data-s="del">この記録を消す</button>'}<button data-s="x">やめる</button></div>`;
 }
 $('pane').addEventListener('click',e=>{
@@ -529,20 +578,20 @@ $('pane').addEventListener('click',e=>{
   if(b.dataset.f){cur[b.dataset.f]=b.dataset.v;const op=$('pane').querySelector('details')?.open;drawSheet();if(op)$('pane').querySelector('details').open=true;return}
   if(b.dataset.inc){const k=b.dataset.inc;cur[k]=Math.max(0,(+cur[k]||0)+ +b.dataset.d);b.parentNode.querySelector('output').textContent=cur[k]+(k==='ml'?'ml':'分');return}
   const s=b.dataset.s;
-  if(s==='ok'){const el=$('sTime');if(el)cur.t=fromLocal(el.value);cur.memo=$('sMemo').value.trim().slice(0,100)||undefined;upsert(cur);close();toast(label(cur)+(isNew?'を記録した':'を直した'))}
+  if(s==='ok'){if(cur.type==='cute'&&!$('sMemo').value.trim()){toast('できごとを書いてから残す');$('sMemo').focus();return}const el=$('sTime');if(el)cur.t=fromLocal(el.value);cur.memo=$('sMemo').value.trim().slice(0,cur.type==='cute'?300:100)||undefined;upsert(cur);close();toast(label(cur)+(isNew?(cur.type==='cute'?'を残した':'を記録した'):'を直した'))}
   else if(s==='del'){if(b.dataset.sure){remove(cur.id);close();toast('記録を消した')}else{b.dataset.sure=1;b.textContent='もう一度押すと消える'}}
   else if(s==='x')close();
 });
 // keep typed values: tapping a choice redraws the sheet
 $('pane').addEventListener('input',e=>{if(e.target.id==='sMemo')cur.memo=e.target.value;else if(e.target.id==='sTime'&&e.target.value)cur.t=fromLocal(e.target.value)});
-$('pane').addEventListener('keydown',e=>{if(e.target.id==='sMemo'&&e.key==='Enter'&&!e.isComposing)e.target.blur()});
+$('pane').addEventListener('keydown',e=>{if(e.target.id==='sMemo'&&e.target.tagName==='INPUT'&&e.key==='Enter'&&!e.isComposing)e.target.blur()});
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 function close(){$('sheet').classList.remove('on')}
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
-  const n=e.target.closest('[data-new]');if(n){const ty=n.dataset.new;if(ty==='milk'||ty==='breast')openSheet({type:ty,t:Date.now()},true);else quick(ty,n.dataset.kind);return}
-  const ed=e.target.closest('[data-edit]');if(ed){const x=items.find(i=>i.id===ed.dataset.edit);if(x)openSheet(x,false)}
+  const n=e.target.closest('[data-new]');if(n){const ty=n.dataset.new;if(ty==='milk'||ty==='breast'||ty==='cute'){openSheet({type:ty,t:Date.now()},true);if(ty==='cute')$('sMemo').focus()}else quick(ty,n.dataset.kind);return}
+  const ed=e.target.closest('[data-edit]');if(ed){const x=findRec(ed.dataset.edit);if(x)openSheet(x,false)}
 });
 let tt,undoFn=null,memoFn=null;
 function toast(s,undo,memo){const el=$('toast');$('tMsg').textContent=s;undoFn=undo||null;memoFn=memo||null;$('tUndo').hidden=!undo;$('tMemo').hidden=!memo;el.classList.toggle('solo',!undo);el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{el.classList.remove('on');undoFn=memoFn=null},undo?5000:2200)}
@@ -671,9 +720,9 @@ $('exp').onclick=async()=>{
 };
 
 /* routing */
-const VIEWS=['home','cry','log','prefs'];
+const VIEWS=['home','cry','log','cute','prefs'];
 let view='home';
-function go(v){view=VIEWS.includes(v)?v:'home';route()}
+function go(v){view=VIEWS.includes(v)?v:'home';if(view==='cute')openCute();route()}
 function route(){
   const v=view;
   for(const k of VIEWS)$('v-'+k).hidden=k!==v;
@@ -684,6 +733,7 @@ function render(){
   if(!$('v-home').hidden)renderHome();
   if(!$('v-cry').hidden)renderCry();
   if(!$('v-log').hidden)renderLog();
+  if(!$('v-cute').hidden)renderCute();
   if(!$('v-prefs').hidden)drawPrefs();
   checkAlarm(d.getTime());
 }
